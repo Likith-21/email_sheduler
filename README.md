@@ -36,7 +36,7 @@ The first boot creates the tables, provisions **3 Ethereal sender accounts** aut
 
 ## Streamlit demo
 
-`streamlit_app.py` is a self-contained dashboard demo with sample scheduling, recipient search, and simulated status changes. It does not call the Express API, send email, or persist campaigns across browser sessions.
+`streamlit_app.py` is a self-contained demo that mirrors the local React dashboard's campaign layout, login flow, compose form, search, tabs, and email table. Scheduling and sent-status changes are simulated; it does not call the Express API, send email, or persist campaigns across browser sessions. Slack and queue-monitor controls are unavailable in demo mode.
 
 To publish it, [deploy this repository to Streamlit Community Cloud](https://share.streamlit.io/deploy?repo=Likith-21%2Femail_sheduler&branch=main&mainModule=streamlit_app.py) and select `streamlit_app.py` as the entrypoint. No secrets or backend URL are required. The full email scheduler remains the React/Express app described above and needs its Postgres/Redis services to send real email.
 
