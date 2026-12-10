@@ -34,15 +34,11 @@ npm run dev                 # http://localhost:5173
 
 The first boot creates the tables, provisions **3 Ethereal sender accounts** automatically (stored in Postgres so they survive restarts), creates the Elasticsearch index and re-queues anything missing (see Persistence).
 
-## Streamlit deployment
+## Streamlit demo
 
-The Streamlit dashboard is `streamlit_app.py`. Streamlit Community Cloud hosts this Python frontend; the Express API and its Postgres/Redis services must run separately. `render.yaml` and `backend/Dockerfile` define the API, worker, database, and Redis-compatible service for Render.
+`streamlit_app.py` is a self-contained dashboard demo with sample scheduling, recipient search, and simulated status changes. It does not call the Express API, send email, or persist campaigns across browser sessions.
 
-1. In Render, create a Blueprint from this repository. The persistent Postgres/Redis and always-on worker use paid plans; review the service plans and costs before deploying. Configure `FRONTEND_URL` to the final Streamlit app URL and set the Google OAuth client ID and secret. If Slack is enabled, add `<BACKEND_URL>/api/slack/callback` as its OAuth redirect URL.
-2. In Google Cloud OAuth settings, add `https://<your-app>.streamlit.app/oauth2callback` as an authorized redirect URI.
-3. In Streamlit Community Cloud, deploy `streamlit_app.py` from branch `main`. Add the contents of `.streamlit/secrets.toml.example` in the app's Secrets settings, replacing the backend URL and Google credentials with your deployment values. Generate a unique `cookie_secret`; do not commit real secrets.
-
-The Streamlit app uses Google OIDC and exchanges its verified ID token with the API. Campaign scheduling and sending still run in the API/worker; Streamlit is not a replacement for those backend services.
+To publish it, [deploy this repository to Streamlit Community Cloud](https://share.streamlit.io/deploy?repo=Likith-21%2Femail_sheduler&branch=main&mainModule=streamlit_app.py) and select `streamlit_app.py` as the entrypoint. No secrets or backend URL are required. The full email scheduler remains the React/Express app described above and needs its Postgres/Redis services to send real email.
 
 ### Google login (required)
 1. https://console.cloud.google.com/apis/credentials, create an **OAuth client ID (Web application)**.

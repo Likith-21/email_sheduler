@@ -51,41 +51,6 @@ router.post('/dev-login', asyncHandler(async (_req, res) => {
   res.json({ ok: true, user: toAuthUser(rows[0]) });
 }));
 
-router.post('/streamlit', asyncHandler(async (req, res) => {
-  const idToken = req.body?.idToken;
-  if (typeof idToken !== 'string' || !idToken) {
-    throw new ApiError(400, 'A Google ID token is required');
-  }
-  if (!env.googleClientId) {
-    throw new ApiError(503, 'Google sign-in is not configured');
-  }
-
-  const ticket = await new OAuth2Client().verifyIdToken({
-    idToken,
-    audience: env.googleClientId,
-  });
-  const profile = ticket.getPayload();
-  if (!profile?.sub || !profile.email || profile.email_verified !== true) {
-    throw new ApiError(401, 'Google profile is missing a verified email');
-  }
-
-  const { rows } = await pool.query<UserRow>(
-    `INSERT INTO users (google_id, email, name, avatar_url)
-     VALUES ($1,$2,$3,$4)
-     ON CONFLICT (google_id) DO UPDATE
-       SET email = EXCLUDED.email, name = EXCLUDED.name, avatar_url = EXCLUDED.avatar_url
-     RETURNING *`,
-    [profile.sub, profile.email, profile.name ?? profile.email, profile.picture ?? null],
-  );
-  res.cookie(COOKIE_NAME, signSession(rows[0].id), {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: env.isProd,
-    maxAge: 7 * 24 * 3600 * 1000,
-  });
-  res.json({ ok: true, user: toAuthUser(rows[0]) });
-}));
-
 router.get(
   '/google/callback',
   asyncHandler(async (req, res) => {
