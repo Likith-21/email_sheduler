@@ -1,5 +1,6 @@
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { authApi } from '../api/endpoints';
 import { Button } from '../components/ui/Button';
 import { Spinner } from '../components/ui/Spinner';
 
@@ -59,13 +60,8 @@ export function LoginPage() {
           variant="secondary"
           className="mt-3 w-full"
           onClick={async () => {
-            const response = await fetch('/api/auth/dev-login', {
-              method: 'POST',
-              credentials: 'include',
-            });
-            if (response.ok) {
-              window.location.href = '/dashboard';
-            }
+            await authApi.devLogin();
+            window.location.href = `${import.meta.env.BASE_URL}dashboard`;
           }}
         >
           Continue with Demo Account

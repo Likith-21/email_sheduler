@@ -6,6 +6,7 @@ import { defineConfig } from 'vite';
 // cookie is same-origin from the browser's point of view.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  base: '/email_sheduler/',
   server: {
     port: 5173,
     proxy: {
