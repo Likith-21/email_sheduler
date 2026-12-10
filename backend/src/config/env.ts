@@ -28,6 +28,7 @@ export const env = {
   port,
   backendUrl,
   frontendUrl: str('FRONTEND_URL', 'http://localhost:5173'),
+  streamlitFrontend: bool('STREAMLIT_FRONTEND', false),
   jwtSecret: str('JWT_SECRET', 'dev-only-secret-change-me'),
 
   databaseUrl: str('DATABASE_URL', 'postgres://reachinbox:reachinbox@localhost:5432/reachinbox'),

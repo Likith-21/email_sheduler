@@ -6,6 +6,11 @@ import * as slack from '../services/slack';
 import { ApiError, asyncHandler } from '../utils/errors';
 
 const router = Router();
+const dashboardUrl = (result: 'connected' | 'error') => {
+  const url = new URL(env.streamlitFrontend ? '/' : '/dashboard', env.frontendUrl);
+  url.searchParams.set('slack', result);
+  return url.toString();
+};
 
 /** Signed, short-lived `state` binds the OAuth round-trip to the logged-in user (CSRF protection). */
 const signState = (userId: string) => jwt.sign({ sub: userId, purpose: 'slack' }, env.jwtSecret, { expiresIn: '10m' });
@@ -26,21 +31,28 @@ router.get('/connect', requireAuth, (req, res) => {
   res.redirect(slack.buildAuthorizeUrl(signState(req.user!.id)));
 });
 
+router.get('/connect-url', requireAuth, (req, res) => {
+  if (!slack.slackConfigured()) {
+    throw new ApiError(503, 'Slack OAuth is not configured');
+  }
+  res.json({ url: slack.buildAuthorizeUrl(signState(req.user!.id)) });
+});
+
 // Slack redirects the browser back here after the user approves.
 router.get(
   '/callback',
   asyncHandler(async (req, res) => {
     const { code, state, error } = req.query as Record<string, string | undefined>;
-    if (error || !code || !state) return res.redirect(`${env.frontendUrl}/dashboard?slack=error`);
+    if (error || !code || !state) return res.redirect(dashboardUrl('error'));
     const userId = readState(state);
-    if (!userId) return res.redirect(`${env.frontendUrl}/dashboard?slack=error`);
+    if (!userId) return res.redirect(dashboardUrl('error'));
     try {
       await slack.completeOAuth(userId, code);
       await slack.sendSlackMessage(userId, ':white_check_mark: ReachInbox Scheduler is connected. You will be alerted here when a sender hits its hourly limit.');
-      res.redirect(`${env.frontendUrl}/dashboard?slack=connected`);
+      res.redirect(dashboardUrl('connected'));
     } catch (err) {
       console.error('[slack] oauth failed:', (err as Error).message);
-      res.redirect(`${env.frontendUrl}/dashboard?slack=error`);
+      res.redirect(dashboardUrl('error'));
     }
   }),
 );

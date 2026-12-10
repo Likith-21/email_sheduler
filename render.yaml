@@ -1,0 +1,85 @@
+databases:
+  - name: reachinbox-db
+    plan: 0.5c-1g
+    databaseName: reachinbox
+    user: reachinbox
+
+services:
+  - type: keyvalue
+    name: reachinbox-redis
+    plan: 256mb
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+
+  - type: web
+    name: reachinbox-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BACKEND_URL
+        fromService:
+          name: reachinbox-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: FRONTEND_URL
+        sync: false
+      - key: STREAMLIT_FRONTEND
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: reachinbox-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: reachinbox-redis
+          type: keyvalue
+          property: connectionString
+      - key: ELASTICSEARCH_ENABLED
+        value: "false"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: SLACK_CLIENT_ID
+        sync: false
+      - key: SLACK_CLIENT_SECRET
+        sync: false
+      - key: RUN_WORKER_IN_API
+        value: "false"
+      - key: BULL_BOARD_USER
+        value: admin
+      - key: BULL_BOARD_PASSWORD
+        generateValue: true
+
+  - type: worker
+    name: reachinbox-worker
+    runtime: docker
+    plan: 0.5c-512mb
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: npm run start:worker
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: reachinbox-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: reachinbox-redis
+          type: keyvalue
+          property: connectionString
+      - key: ELASTICSEARCH_ENABLED
+        value: "false"
+      - key: RUN_WORKER_IN_API
+        value: "false"
+      - key: JOB_ATTEMPTS
+        value: "3"
